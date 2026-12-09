@@ -16,4 +16,6 @@
 
 9. réteg: authenticat, authorize   mw, auth.service, auth.controller,   + routes (auth, user)
 
-10. réteg: TESZT - postman
+10. lépés : TESZT - postman
+
+11. lépés: user modelből kikerül a role tulajdonság. a Role saját táblába kerül + egy kapcsolótábla (N:M miatt) is létrejött automatikusan. Ebben a lépésben minden korábban user-t role-ban érintő kódot refaktorálunk.
