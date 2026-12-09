@@ -1,8 +1,26 @@
 const bcrypt = require('bcrypt');
-const userRepository = require('../repositories/user.repository')
+const userRepository = require('../repositories/user.repository');
+const roleRepository = require('../repositories/role.repository'); // uj sor! 
 const AppError = require('../utils/AppError');
 const SALT_ROUND = 10;
 const pick = (obj, keys) => Object.fromEntries(keys.filter((k) => obj[k] !== undefined).map((k)=> [k, obj[k]]));
+
+const hasRole = (currentUser, name) => currentUser.roles.includes(name);
+
+async function checkRoleNames(names){
+ if(!Array.isArray(names) || names.length===0){
+    throw new AppError('Legalább egy szerepkört meg kell adni!', 400);
+ }
+ const found = await roleRepository.findByNames(names);
+ const unknown = names.filter() // szünet! 
+
+}
+
+
+
+
+
+
 
 
 module.exports = {
