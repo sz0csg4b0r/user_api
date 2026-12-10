@@ -5,16 +5,13 @@ const userRepository = require('../repositories/user.repository');
 const userService = require('../services/user.service');
 const AppError = require('../utils/AppError');
 
-
-
 const signToken = (user) => 
- jwt.sign({id: user.id, role: user.role}, config.jwt.secret, {expiresIn: config.jwt.expiresIn})
-
+ jwt.sign({id: user.id, roles: user.roles.map((r)=>r.name)}, config.jwt.secret, {expiresIn: config.jwt.expiresIn})    // érték helyett tömb értéke
 
 module.exports = {
 
 async register({name, email, password}){
-    const user = await userService.create({name, email, password, role: 'user'});
+    const user = await userService.create({name, email, password, roles: ['user']});   // érték helyett tömb értéke
     return {user, token: signToken(user)}
 },
 

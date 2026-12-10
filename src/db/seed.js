@@ -30,9 +30,9 @@ const users = [
                 where: {email: u.email},
                 defaults: {name: u.name, email: u.email, password: await bcrypt.hashSync(u.password, 10)},
             });
-            const roles = await Role.findAll({where: {name: u.roles}});
+            const roles = await Role.findAll({where: {name: u.role}});  // roles helyett 
             await user.setRoles(roles);
-            console.log(`${u.email} : ${u.roles.join(', ')}`);
+            console.log(`${u.email} : ${u.role.join(', ')}`);   // roles helyett role
         }
     } catch (error) {
         console.error('Seed hiba: ', error.message);
@@ -40,12 +40,5 @@ const users = [
     } finally {
         await sequelize.close();
     }
-
-
-
-
-
-
-
 })(); //IIFE 
 

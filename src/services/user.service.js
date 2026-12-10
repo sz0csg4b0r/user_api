@@ -12,16 +12,10 @@ async function checkRoleNames(names){
     throw new AppError('Legalább egy szerepkört meg kell adni!', 400);
  }
  const found = await roleRepository.findByNames(names);
- const unknown = names.filter() // szünet! 
+ const unknown = names.filter((n)=> !found.some((r)=> r.name === n));
 
+ if(unknown.length > 0 ) throw new AppError('Ismeretlen szerepkör', 400, unknown);
 }
-
-
-
-
-
-
-
 
 module.exports = {
     getAll(){
@@ -34,21 +28,23 @@ module.exports = {
         return user;
     }, 
 
-    async create({name, email, password, role}){
+    async create({name, email, password, roles= ['user']}){   // változás role
         if(!name || !email || !password) throw new AppError('A név, az e-mail, a jelszó kötelező!', 400);
         if(password.length < 6) throw new AppError('A jelszó legalább 6 karakter legyen!', 400);
-        if(await userRepository.findByEmail(email)) throw new AppError('Ez az e-mail már foglalt!', 400);
+        if(await userRepository.findByEmail(email)) throw new AppError('Ez az e-mail már foglalt!', 409);
+        await checkRoleNames(roles);
 
         const hash = await bcrypt.hash(password, SALT_ROUND);
-        return userRepository.create({name, email, password:hash, role});
+        return userRepository.create({name, email, password:hash}, roles);    // roles uj kapcsolbóóó ki
     },
 
 
     async update(id, data, currentUser){
-        const isAdmin = currentUser.role === 'admin';
-        if(!isAdmin && currentUser.id !== Number(id)) throw new AppError('Nincs jogosultságod!', 403);
-
-        const changes = pick(data, isAdmin ? ['name', 'email', 'password', 'role'] : ['name', 'email', 'password']);
+        if(!hasRole(currentUser, 'admin') && currentUser.id !== Number(id)){   // új rész
+            throw new AppError('Nincs jogosultságod!', 403)
+        }
+       
+        const changes = pick(data, ['name', 'email', 'password']);   //  mod: role kikerült a tömbből
 
         if(changes.email){
             const existing = await userRepository.findByEmail(changes.email);
@@ -67,4 +63,14 @@ module.exports = {
     async remove(id){
         if(!(await userRepository.remove(id))) throw new AppError('Felhasználó nem található', 404)
     },
+
+    async setRoles(id, roles, currentUser){
+        await checkRoleNames(roles);
+        if(currentUser.id === Number(id) && !roles.includes('admin')){
+            throw new AppError ('A saját admin jogodat nem veheted el. ', 400);
+        }
+        const user = await userRepository.setRoles(id, roles);
+        if (!user) throw new AppError('Felhasználó nem található! ', 404);
+        return user;
+    }
 };
