@@ -1,4 +1,4 @@
-const { create, update } = require('../repositories/user.repository');
+// const { create, update } = require('../repositories/user.repository');   TODO: 261214 felesleges import... 
 const userService = require('../services/user.service');
 
 module.exports = {
@@ -16,8 +16,10 @@ module.exports = {
         res.json(await userService.update(req.params.id, req.body, req.user));
     },
     remove: async (req, res) => {
-        res.status(204).end().json(await userService.remove(req.params.id));
-        // res.status(204).end();  TODO? WTF...    
+        await userService.remove(req.params.id);   // TODO:261214 felcseréltem a két sort, kiment a 204-minden 
+        // esetben utána pedig hibára futtot. Így a helyes! 
+        res.status(204).end();  // TODO: 261214 .json() nem kell.... törlésnél nem küldünk jsont
+
     },
     setRoles: async (req, res) => {
         res.json(await userService.setRoles(req.params.id, req.body.roles, req.user));

@@ -4,7 +4,7 @@ const ROLES = {
     model: Role,
     as: 'roles',
     attributes: ['id', 'name'],
-    trough: {attributes: []},  //kapcsolat oszlopai nem jelennek meg...
+    through: { attributes: [] },  //kapcsolat oszlopai nem jelennek meg...   //TODO:261214 - typo th ból kimaradt a h
 };
 
 const ORDER = [['id', 'ASC'], [{model: Role, as: 'roles'}, 'id', 'ASC']];
@@ -22,7 +22,7 @@ module.exports = {
         return User.findOne({where: {email}})
     },
     findByEmailWithPassword(email){
-        return User.scope('withPassword').findOne({where: {email}});
+        return User.scope('withPassword').findOne({ where: { email }, include: ROLES, });  // TODO:261214 -  hiányzott az include ROLES! 
     },
     create(data, roleNames){
         return sequelize.transaction(async(t)=>{
