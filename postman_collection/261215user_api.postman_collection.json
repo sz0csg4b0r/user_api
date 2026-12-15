@@ -1,0 +1,1487 @@
+{
+  "info": {
+    "_postman_id": "a5874928-35a5-4d77-adb4-f42d4590833d",
+    "name": "user_api",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_exporter_id": "10659727"
+  },
+  "item": [
+    {
+      "name": "user",
+      "item": [
+        {
+          "name": "users",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const name = pm.info.requestName;",
+                  "const ok = pm.response.code >= 200 && pm.response.code < 300;",
+                  "",
+                  "pm.test(`${pm.info.requestName} – sikeres státusz`, () => {",
+                  "    pm.expect(pm.response.code).to.be.within(200, 299);",
+                  "});",
+                  "",
+                  "pm.test(`${pm.info.requestName} – 1 mp alatt válaszolt`, () => {",
+                  "    pm.expect(pm.response.responseTime).to.be.below(1000);",
+                  "});",
+                  "",
+                  "pm.test(`${pm.info.requestName} – a válasz nem üres`, () => {",
+                  "    pm.expect(pm.response.text()).to.not.be.empty;",
+                  "});",
+                  "",
+                  "// ---- Tartalom: csak sikeres válasznál van értelme ----",
+                  "if (ok) {",
+                  "    const json = pm.response.json();",
+                  "    const users = Array.isArray(json) ? json : (json.data || json.items || []);",
+                  "",
+                  "    pm.test(`${name} – listát ad vissza`, () => {",
+                  "        pm.expect(users).to.be.an(\"array\");",
+                  "    });",
+                  "",
+                  "    pm.test(`${name} – minden elemnek van id-je és email-je`, () => {",
+                  "        users.forEach(u => {",
+                  "            pm.expect(u).to.have.property(\"id\");",
+                  "            pm.expect(u).to.have.property(\"email\");",
+                  "        });",
+                  "    });",
+                  "",
+                  "    pm.test(`${name} – helyes típusok és email formátum`, () => {",
+                  "        users.forEach(u => {",
+                  "            pm.expect(u.id).to.be.a(\"number\");",
+                  "            pm.expect(u.email).to.match(/^\\S+@\\S+\\.\\S+$/);",
+                  "        });",
+                  "    });",
+                  "",
+                  "    pm.test(`${name} – nincsenek duplikált id-k`, () => {",
+                  "        const ids = users.map(u => u.id);",
+                  "        pm.expect(new Set(ids).size).to.eql(ids.length);",
+                  "    });",
+                  "",
+                  "    pm.test(`${name} – nincs jelszó a válaszban`, () => {",
+                  "        pm.expect(pm.response.text()).to.not.match(/\"password(_?hash)?\"\\s*:/i);",
+                  "    });",
+                  "",
+                  "    const limit = pm.request.url.query.get(\"limit\");",
+                  "    if (limit) {",
+                  "        pm.test(`${name} – legfeljebb ${limit} elemet ad`, () => {",
+                  "            pm.expect(users.length).to.be.at.most(Number(limit));",
+                  "        });",
+                  "    }",
+                  "}",
+                  "",
+                  "// ---- Token nélkül: védett-e a végpont? ----",
+                  "pm.sendRequest({",
+                  "    url: pm.request.url.toString(),",
+                  "    method: \"GET\"",
+                  "}, (err, res) => {",
+                  "    pm.test(`${name} – token nélkül 401-et ad`, () => {",
+                  "        pm.expect(err).to.be.null;",
+                  "        pm.expect(res.code).to.eql(401);",
+                  "    });",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/users",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "users",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Postman tesztek – POST /users",
+                  "// Helye: a kérés \"Scripts\" fülén belül a \"Post-response\" rész (régebbi Postmanben: \"Tests\" fül)",
+                  "",
+                  "const requestBody = JSON.parse(pm.request.body.raw || \"{}\");",
+                  "let json;",
+                  "",
+                  "pm.test(\"Státuszkód 201 Created\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "pm.test(\"Válaszidő 1000 ms alatt\", function () {",
+                  "    pm.expect(pm.response.responseTime).to.be.below(1000);",
+                  "});",
+                  "",
+                  "pm.test(\"Content-Type: application/json\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+                  "});",
+                  "",
+                  "pm.test(\"A válasz érvényes JSON\", function () {",
+                  "    json = pm.response.json();",
+                  "    pm.expect(json).to.be.an(\"object\");",
+                  "});",
+                  "",
+                  "pm.test(\"A válasz illeszkedik a sémára\", function () {",
+                  "    const schema = {",
+                  "        type: \"object\",",
+                  "        required: [\"id\", \"name\", \"email\"],",
+                  "        properties: {",
+                  "            id:    { type: [\"integer\", \"string\"] },",
+                  "            name:  { type: \"string\", minLength: 1 },",
+                  "            email: { type: \"string\", format: \"email\" }",
+                  "        }",
+                  "    };",
+                  "    pm.response.to.have.jsonSchema(schema);",
+                  "});",
+                  "",
+                  "pm.test(\"Van generált id\", function () {",
+                  "    json = json || pm.response.json();",
+                  "    pm.expect(json.id, \"id\").to.exist;",
+                  "    pm.expect(String(json.id)).to.not.be.empty;",
+                  "});",
+                  "",
+                  "pm.test(\"A válasz a beküldött adatokat adja vissza\", function () {",
+                  "    json = json || pm.response.json();",
+                  "    if (requestBody.name)  pm.expect(json.name).to.eql(requestBody.name);",
+                  "    if (requestBody.email) pm.expect(json.email).to.eql(requestBody.email);",
+                  "});",
+                  "",
+                  "pm.test(\"A jelszó nem szerepel a válaszban\", function () {",
+                  "    json = json || pm.response.json();",
+                  "    pm.expect(json).to.not.have.property(\"password\");",
+                  "});",
+                  "",
+                  "pm.test(\"Location fejléc (ha az API küld ilyet)\", function () {",
+                  "    const location = pm.response.headers.get(\"Location\");",
+                  "    if (location) {",
+                  "        pm.expect(location).to.include(String(json.id));",
+                  "    }",
+                  "});",
+                  "",
+                  "// Az id elmentése a következő kérésekhez (GET/PUT/DELETE /users/{{userId}})",
+                  "if (pm.response.code === 201 && json && json.id !== undefined) {",
+                  "    pm.environment.set(\"userId\", json.id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"name\": \"werwadsfssetw Elek\",\r\n    \"email\": \"ads@example.com\",\r\n    \"password\": \"Abc123\",\r\n    \"role\": \"focista\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/users",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "users /:id",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// =====================================================================",
+                  "// 1. RÉSZ – PRE-REQUEST",
+                  "// Helye: a PUT kérés Scripts → Pre-request füle",
+                  "//",
+                  "// A kérés Body-ja (raw, JSON) legyen:",
+                  "// {",
+                  "//   \"name\": \"{{updatedName}}\",",
+                  "//   \"email\": \"{{updatedEmail}}\"",
+                  "// }",
+                  "// =====================================================================",
+                  "",
+                  "const ts = Date.now();",
+                  "pm.variables.set(\"updatedName\", `Modositott${ts} Elek`);",
+                  "pm.variables.set(\"updatedEmail\", `modositott.${ts}@example.com`);",
+                  "",
+                  "",
+                  "",
+                  "// =====================================================================",
+                  "// 2. RÉSZ – POST-RESPONSE",
+                  "// Helye: a PUT kérés Scripts → Post-response füle",
+                  "// =====================================================================",
+                  "",
+                  "// Annak a változónak a neve, amelyik a kollekció Authorization fülén",
+                  "// a Token mezőben szerepel (pl. {{token}} → \"token\", {{accessToken}} → \"accessToken\")",
+                  "const TOKEN_VARIABLE = \"token\";",
+                  "",
+                  "const requestBody = JSON.parse(pm.variables.replaceIn(pm.request.body.raw || \"{}\"));",
+                  "const putUrl = pm.variables.replaceIn(pm.request.url.toString());",
+                  "const userId = putUrl.split(\"?\")[0].replace(/\\/+$/, \"\").split(\"/\").pop();",
+                  "const token = pm.variables.get(TOKEN_VARIABLE);",
+                  "let json = {};",
+                  "try { json = pm.response.json(); } catch (e) { /* nem JSON a válasz */ }",
+                  "",
+                  "pm.test(\"Státuszkód 200 OK\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Válaszidő 1000 ms alatt\", function () {",
+                  "    pm.expect(pm.response.responseTime).to.be.below(1000);",
+                  "});",
+                  "",
+                  "pm.test(\"Content-Type: application/json\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+                  "});",
+                  "",
+                  "pm.test(\"A válasz illeszkedik a sémára\", function () {",
+                  "    pm.response.to.have.jsonSchema({",
+                  "        type: \"object\",",
+                  "        required: [\"id\", \"name\", \"email\"],",
+                  "        properties: {",
+                  "            id:    { type: [\"integer\", \"string\"] },",
+                  "            name:  { type: \"string\", minLength: 1 },",
+                  "            email: { type: \"string\", format: \"email\" }",
+                  "        }",
+                  "    });",
+                  "});",
+                  "",
+                  "pm.test(\"Az id nem változott\", function () {",
+                  "    pm.expect(String(json.id)).to.eql(String(userId));",
+                  "});",
+                  "",
+                  "pm.test(\"A név módosult\", function () {",
+                  "    pm.expect(json.name).to.eql(requestBody.name);",
+                  "});",
+                  "",
+                  "pm.test(\"Az e-mail módosult\", function () {",
+                  "    pm.expect(json.email).to.eql(requestBody.email);",
+                  "});",
+                  "",
+                  "pm.test(\"A jelszó nem szerepel a válaszban\", function () {",
+                  "    pm.expect(json).to.not.have.property(\"password\");",
+                  "});",
+                  "",
+                  "// Ellenőrzés GET-tel: tényleg elmentődött-e a módosítás.",
+                  "// Az örökölt Bearer auth a sendRequest-re nem érvényes, ezért kézzel adjuk át.",
+                  "pm.test(`A token elérhető a(z) \"${TOKEN_VARIABLE}\" változóban`, function () {",
+                  "    pm.expect(token, `Nincs \"${TOKEN_VARIABLE}\" nevű változó`).to.be.a(\"string\").and.not.be.empty;",
+                  "});",
+                  "",
+                  "pm.sendRequest({",
+                  "    url: putUrl,",
+                  "    method: \"GET\",",
+                  "    header: {",
+                  "        \"Authorization\": \"Bearer \" + token",
+                  "    }",
+                  "}, function (err, res) {",
+                  "    pm.test(\"GET-tel lekérve is a módosított adatok jönnek vissza\", function () {",
+                  "        pm.expect(err).to.be.null;",
+                  "        pm.expect(res.code).to.eql(200);",
+                  "        const fresh = res.json();",
+                  "        pm.expect(fresh.name).to.eql(requestBody.name);",
+                  "        pm.expect(fresh.email).to.eql(requestBody.email);",
+                  "    });",
+                  "});",
+                  ""
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n     \r\n   \"name\": \"Lalalaleewrwera Elek\",\r\n    \"email\": \"zzz@zzz.hu\"\r\n    \r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/users/1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users",
+                "1"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "users/:id",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// =====================================================================",
+                  "// GET /users/{{userId}} – tesztek",
+                  "// Helye: a GET kérés Scripts → Post-response füle",
+                  "// Pre-request szkript nem kell.",
+                  "//",
+                  "// A kérés URL-je: {{baseUrl}}/users/{{userId}}  (vagy pl. http://localhost:3000/users/2)",
+                  "// =====================================================================",
+                  "",
+                  "// Annak a változónak a neve, amelyik a kollekció Authorization fülén",
+                  "// a Token mezőben szerepel (pl. {{token}} → \"token\", {{accessToken}} → \"accessToken\")",
+                  "const TOKEN_VARIABLE = \"token\";",
+                  "",
+                  "const getUrl = pm.variables.replaceIn(pm.request.url.toString());",
+                  "const userId = getUrl.split(\"?\")[0].replace(/\\/+$/, \"\").split(\"/\").pop();",
+                  "const token = pm.variables.get(TOKEN_VARIABLE);",
+                  "let json = {};",
+                  "try { json = pm.response.json(); } catch (e) { /* nem JSON a válasz */ }",
+                  "",
+                  "pm.test(\"Státuszkód 200 OK\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Válaszidő 1000 ms alatt\", function () {",
+                  "    pm.expect(pm.response.responseTime).to.be.below(1000);",
+                  "});",
+                  "",
+                  "pm.test(\"Content-Type: application/json\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+                  "});",
+                  "",
+                  "pm.test(\"A válasz illeszkedik a sémára\", function () {",
+                  "    pm.response.to.have.jsonSchema({",
+                  "        type: \"object\",",
+                  "        required: [\"id\", \"name\", \"email\"],",
+                  "        properties: {",
+                  "            id:    { type: [\"integer\", \"string\"] },",
+                  "            name:  { type: \"string\", minLength: 1 },",
+                  "            email: { type: \"string\", format: \"email\" }",
+                  "        }",
+                  "    });",
+                  "});",
+                  "",
+                  "pm.test(\"A kért id-jű felhasználó jött vissza\", function () {",
+                  "    pm.expect(String(json.id)).to.eql(String(userId));",
+                  "});",
+                  "",
+                  "pm.test(\"A név nem üres\", function () {",
+                  "    pm.expect(json.name).to.be.a(\"string\").and.not.be.empty;",
+                  "});",
+                  "",
+                  "pm.test(\"Az e-mail formátuma helyes\", function () {",
+                  "    pm.expect(json.email).to.match(/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/);",
+                  "});",
+                  "",
+                  "pm.test(\"A jelszó nem szerepel a válaszban\", function () {",
+                  "    pm.expect(json).to.not.have.property(\"password\");",
+                  "});",
+                  "",
+                  "// Negatív eset: nem létező id → 404",
+                  "// Az örökölt Bearer auth a sendRequest-re nem érvényes, ezért kézzel adjuk át.",
+                  "pm.test(`A token elérhető a(z) \"${TOKEN_VARIABLE}\" változóban`, function () {",
+                  "    pm.expect(token, `Nincs \"${TOKEN_VARIABLE}\" nevű változó`).to.be.a(\"string\").and.not.be.empty;",
+                  "});",
+                  "",
+                  "const notExistingUrl = getUrl.split(\"?\")[0].replace(/\\/+$/, \"\").replace(/[^/]+$/, \"999999999\");",
+                  "",
+                  "pm.sendRequest({",
+                  "    url: notExistingUrl,",
+                  "    method: \"GET\",",
+                  "    header: {",
+                  "        \"Authorization\": \"Bearer \" + token",
+                  "    }",
+                  "}, function (err, res) {",
+                  "    pm.test(\"Nem létező id → 404 Not Found\", function () {",
+                  "        pm.expect(err).to.be.null;",
+                  "        pm.expect(res.code).to.eql(404);",
+                  "    });",
+                  "});",
+                  ""
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/users/15",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users",
+                "15"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "users/:id",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// =====================================================================",
+                  "// DELETE /users/{{userId}} – tesztek",
+                  "// Helye: a DELETE kérés Scripts → Post-response füle",
+                  "// Pre-request szkript nem kell.",
+                  "//",
+                  "// A kérés URL-je: {{baseUrl}}/users/{{userId}}  (vagy pl. http://localhost:3000/users/2)",
+                  "// Tipp: futtasd előtte a POST /users kérést, hogy legyen mit törölni.",
+                  "// =====================================================================",
+                  "",
+                  "// Annak a változónak a neve, amelyik a kollekció Authorization fülén",
+                  "// a Token mezőben szerepel (pl. {{token}} → \"token\", {{accessToken}} → \"accessToken\")",
+                  "const TOKEN_VARIABLE = \"token\";",
+                  "",
+                  "const deleteUrl = pm.variables.replaceIn(pm.request.url.toString()).split(\"?\")[0].replace(/\\/+$/, \"\");",
+                  "const userId = deleteUrl.split(\"/\").pop();",
+                  "const token = pm.variables.get(TOKEN_VARIABLE);",
+                  "const authHeader = { \"Authorization\": \"Bearer \" + token };",
+                  "",
+                  "pm.test(\"Státuszkód 200 OK vagy 204 No Content\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 204]);",
+                  "});",
+                  "",
+                  "pm.test(\"Válaszidő 1000 ms alatt\", function () {",
+                  "    pm.expect(pm.response.responseTime).to.be.below(1000);",
+                  "});",
+                  "",
+                  "pm.test(\"204 esetén üres a válasz törzse\", function () {",
+                  "    if (pm.response.code === 204) {",
+                  "        pm.expect(pm.response.text()).to.be.empty;",
+                  "    }",
+                  "});",
+                  "",
+                  "pm.test(\"200 esetén a válasz nem tartalmaz jelszót\", function () {",
+                  "    if (pm.response.code === 200 && pm.response.text()) {",
+                  "        let json = {};",
+                  "        try { json = pm.response.json(); } catch (e) { /* nem JSON */ }",
+                  "        pm.expect(json).to.not.have.property(\"password\");",
+                  "    }",
+                  "});",
+                  "",
+                  "// Az örökölt Bearer auth a sendRequest-re nem érvényes, ezért kézzel adjuk át.",
+                  "pm.test(`A token elérhető a(z) \"${TOKEN_VARIABLE}\" változóban`, function () {",
+                  "    pm.expect(token, `Nincs \"${TOKEN_VARIABLE}\" nevű változó`).to.be.a(\"string\").and.not.be.empty;",
+                  "});",
+                  "",
+                  "// Csak sikeres törlés után van értelme az ellenőrzéseknek",
+                  "if ([200, 204].includes(pm.response.code)) {",
+                  "",
+                  "    // 1. A törölt felhasználó GET-tel már nem érhető el",
+                  "    pm.sendRequest({",
+                  "        url: deleteUrl,",
+                  "        method: \"GET\",",
+                  "        header: authHeader",
+                  "    }, function (err, res) {",
+                  "        pm.test(\"A törölt felhasználó GET-tel → 404 Not Found\", function () {",
+                  "            pm.expect(err).to.be.null;",
+                  "            pm.expect(res.code).to.eql(404);",
+                  "        });",
+                  "",
+                  "        // 2. Ugyanazt még egyszer törölni → 404",
+                  "        pm.sendRequest({",
+                  "            url: deleteUrl,",
+                  "            method: \"DELETE\",",
+                  "            header: authHeader",
+                  "        }, function (err2, res2) {",
+                  "            pm.test(\"Ismételt törlés → 404 Not Found\", function () {",
+                  "                pm.expect(err2).to.be.null;",
+                  "                pm.expect(res2.code).to.eql(404);",
+                  "            });",
+                  "        });",
+                  "    });",
+                  "",
+                  "    // A törölt id-t kivesszük a környezetből, hogy más kérés ne használja tévedésből",
+                  "    if (String(pm.environment.get(\"userId\")) === String(userId)) {",
+                  "        pm.environment.unset(\"userId\");",
+                  "    }",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/users/999",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users",
+                "999"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "auth",
+      "item": [
+        {
+          "name": "login",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// =====================================================================",
+                  "// POST /login – tesztek",
+                  "// Helye: a login kérés Scripts → Post-response füle",
+                  "// (ez a teljes tartalom, a meglévő 2 sort is tartalmazza)",
+                  "// =====================================================================",
+                  "",
+                  "const json = pm.response.json();",
+                  "",
+                  "pm.test(\"Státuszkód 200 OK\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Válaszidő 1000 ms alatt\", function () {",
+                  "    pm.expect(pm.response.responseTime).to.be.below(1000);",
+                  "});",
+                  "",
+                  "pm.test(\"Content-Type: application/json\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+                  "});",
+                  "",
+                  "pm.test(\"A válaszban van token\", function () {",
+                  "    pm.expect(json.token).to.be.a(\"string\").and.not.be.empty;",
+                  "});",
+                  "",
+                  "pm.test(\"A token JWT formátumú\", function () {",
+                  "    pm.expect(json.token).to.match(/^[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]*$/);",
+                  "});",
+                  "",
+                  "pm.test(\"A token nem járt le (ha van benne exp)\", function () {",
+                  "    const part = json.token.split(\".\")[1].replace(/-/g, \"+\").replace(/_/g, \"/\");",
+                  "    const payload = JSON.parse(atob(part + \"===\".slice((part.length + 3) % 4)));",
+                  "    if (payload.exp) {",
+                  "        pm.expect(payload.exp * 1000).to.be.above(Date.now());",
+                  "    }",
+                  "});",
+                  "",
+                  "pm.test(\"A jelszó nem szerepel a válaszban\", function () {",
+                  "    pm.expect(json).to.not.have.property(\"password\");",
+                  "});",
+                  "",
+                  "// Token mentése – csak sikeres login esetén, hogy hibás válasz ne írja felül a jót",
+                  "if (pm.response.code === 200 && json.token) {",
+                  "    pm.environment.set(\"token\", json.token);",
+                  "}",
+                  "",
+                  "// Negatív eset: rossz jelszó → 401",
+                  "const loginUrl = pm.variables.replaceIn(pm.request.url.toString());",
+                  "const body = JSON.parse(pm.variables.replaceIn(pm.request.body.raw || \"{}\"));",
+                  "body.password = \"RosszJelszo_\" + Date.now();",
+                  "",
+                  "pm.sendRequest({",
+                  "    url: loginUrl,",
+                  "    method: \"POST\",",
+                  "    header: { \"Content-Type\": \"application/json\" },",
+                  "    body: { mode: \"raw\", raw: JSON.stringify(body) }",
+                  "}, function (err, res) {",
+                  "    pm.test(\"Rossz jelszó → 401 Unauthorized, token nélkül\", function () {",
+                  "        pm.expect(err).to.be.null;",
+                  "        pm.expect(res.code).to.oneOf([400,401]);",
+                  "        let resJson = {};",
+                  "        try { resJson = res.json(); } catch (e) { /* nem JSON */ }",
+                  "        pm.expect(resJson.token).to.be.undefined;",
+                  "    });",
+                  "});",
+                  ""
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{ \"email\": \"admin@example.com\", \"password\": \"admin123\" }",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "register",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// =====================================================================",
+                  "// 1. RÉSZ – PRE-REQUEST",
+                  "// Helye: a register kérés Scripts → Pre-request füle",
+                  "//",
+                  "// A kérés Body-ja (raw, JSON):",
+                  "// {",
+                  "//   \"name\": \"{{regName}}\",",
+                  "//   \"email\": \"{{regEmail}}\",",
+                  "//   \"password\": \"{{regPassword}}\"",
+                  "// }",
+                  "// (ha az API-d nem kér jelszót, a \"password\" sort hagyd ki a Body-ból)",
+                  "// =====================================================================",
+                  "",
+                  "const ts = Date.now();",
+                  "pm.variables.set(\"regName\", `Regisztralt${ts} Elek`);",
+                  "pm.variables.set(\"regEmail\", `reg.${ts}@example.com`);",
+                  "pm.variables.set(\"regPassword\", `Jelszo_${ts}!`);",
+                  "",
+                  "",
+                  "",
+                  "// =====================================================================",
+                  "// 2. RÉSZ – POST-RESPONSE",
+                  "// Helye: a register kérés Scripts → Post-response füle",
+                  "// =====================================================================",
+                  "",
+                  "const registerUrl = pm.variables.replaceIn(pm.request.url.toString());",
+                  "const requestBody = JSON.parse(pm.variables.replaceIn(pm.request.body.raw || \"{}\"));",
+                  "let json = {};",
+                  "try { json = pm.response.json(); } catch (e) { /* nem JSON a válasz */ }",
+                  "",
+                  "// Egyes API-k a felhasználót egy \"user\" objektumban adják vissza",
+                  "const user = json.user || json;",
+                  "",
+                  "pm.test(\"Státuszkód 201 Created vagy 200 OK\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 201]);",
+                  "});",
+                  "",
+                  "pm.test(\"Válaszidő 1000 ms alatt\", function () {",
+                  "    pm.expect(pm.response.responseTime).to.be.below(1000);",
+                  "});",
+                  "",
+                  "pm.test(\"Content-Type: application/json\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+                  "});",
+                  "",
+                  "pm.test(\"Van generált id\", function () {",
+                  "    pm.expect(user.id, \"id\").to.exist;",
+                  "});",
+                  "",
+                  "pm.test(\"A név egyezik a beküldöttel\", function () {",
+                  "    pm.expect(user.name).to.eql(requestBody.name);",
+                  "});",
+                  "",
+                  "pm.test(\"Az e-mail egyezik a beküldöttel\", function () {",
+                  "    pm.expect(user.email).to.eql(requestBody.email);",
+                  "});",
+                  "",
+                  "pm.test(\"A jelszó nem szerepel a válaszban\", function () {",
+                  "    pm.expect(user).to.not.have.property(\"password\");",
+                  "    if (requestBody.password) {",
+                  "        pm.expect(pm.response.text()).to.not.include(requestBody.password);",
+                  "    }",
+                  "});",
+                  "",
+                  "// Mentés a többi kéréshez (pl. login a most regisztrált felhasználóval)",
+                  "if ([200, 201].includes(pm.response.code)) {",
+                  "    pm.collectionVariables.set(\"userId\", user.id);",
+                  "    pm.collectionVariables.set(\"loginEmail\", requestBody.email);",
+                  "    if (requestBody.password) {",
+                  "        pm.collectionVariables.set(\"loginPassword\", requestBody.password);",
+                  "    }",
+                  "    // Ha a register rögtön tokent is ad, azt is elmentjük",
+                  "    if (json.token) {",
+                  "        pm.collectionVariables.set(\"token\", json.token);",
+                  "    }",
+                  "}",
+                  "",
+                  "// Negatív eset 1: ugyanazzal az e-maillel újra → 400 vagy 409",
+                  "pm.sendRequest({",
+                  "    url: registerUrl,",
+                  "    method: \"POST\",",
+                  "    header: { \"Content-Type\": \"application/json\" },",
+                  "    body: { mode: \"raw\", raw: JSON.stringify(requestBody) }",
+                  "}, function (err, res) {",
+                  "    pm.test(\"Már létező e-mail → 400 vagy 409\", function () {",
+                  "        pm.expect(err).to.be.null;",
+                  "        pm.expect(res.code).to.be.oneOf([400, 409]);",
+                  "    });",
+                  "});",
+                  "",
+                  "// Negatív eset 2: hiányzó név → 400",
+                  "const noName = Object.assign({}, requestBody, { email: `nev.nelkul.${Date.now()}@example.com` });",
+                  "delete noName.name;",
+                  "",
+                  "pm.sendRequest({",
+                  "    url: registerUrl,",
+                  "    method: \"POST\",",
+                  "    header: { \"Content-Type\": \"application/json\" },",
+                  "    body: { mode: \"raw\", raw: JSON.stringify(noName) }",
+                  "}, function (err, res) {",
+                  "    pm.test(\"Hiányzó név → 400\", function () {",
+                  "        pm.expect(err).to.be.null;",
+                  "        pm.expect(res.code).to.eql(400);",
+                  "    });",
+                  "});",
+                  "",
+                  "// Negatív eset 3: hibás e-mail formátum → 400",
+                  "const badEmail = Object.assign({}, requestBody, { email: \"nem-email-cim\" });",
+                  "",
+                  "pm.sendRequest({",
+                  "    url: registerUrl,",
+                  "    method: \"POST\",",
+                  "    header: { \"Content-Type\": \"application/json\" },",
+                  "    body: { mode: \"raw\", raw: JSON.stringify(badEmail) }",
+                  "}, function (err, res) {",
+                  "    pm.test(\"Hibás e-mail formátum → 400\", function () {",
+                  "        pm.expect(err).to.be.null;",
+                  "        pm.expect(res.code).to.eql(400);",
+                  "    });",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "{{bearer_token_0ty2}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{ \r\n    \"name\": \"gabsdfasdfasdfsden\",\r\n    \"password\": \"éalkdsflakdf\",\r\n    \"email\": \"szqweqewocs@sdexample.com\",\r\n    \"role\": \"admin\"\r\n }",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth/register",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "register"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "me",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// =====================================================================",
+                  "// GET /auth/me – tesztek",
+                  "// Helye: az auth/me kérés Scripts → Post-response füle",
+                  "// Pre-request szkript nem kell.",
+                  "//",
+                  "// Előfeltétel: a Login (vagy Register) kérés lefutott, és elmentette a tokent",
+                  "// a \"token\" kollekcióváltozóba; az auth/me kérés Authorization füle: Inherit auth.",
+                  "// =====================================================================",
+                  "",
+                  "const meUrl = pm.variables.replaceIn(pm.request.url.toString());",
+                  "const token = pm.collectionVariables.get(\"token\");",
+                  "let json = {};",
+                  "try { json = pm.response.json(); } catch (e) { /* nem JSON a válasz */ }",
+                  "",
+                  "// Egyes API-k a felhasználót egy \"user\" objektumban adják vissza",
+                  "const user = json.user || json;",
+                  "",
+                  "pm.test(\"Státuszkód 200 OK\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Válaszidő 1000 ms alatt\", function () {",
+                  "    pm.expect(pm.response.responseTime).to.be.below(1000);",
+                  "});",
+                  "",
+                  "pm.test(\"Content-Type: application/json\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+                  "});",
+                  "",
+                  "pm.test(\"A válasz illeszkedik a sémára\", function () {",
+                  "    pm.expect(user.id, \"id\").to.exist;",
+                  "    pm.expect(user.name, \"name\").to.be.a(\"string\").and.not.be.empty;",
+                  "    pm.expect(user.email, \"email\").to.match(/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/);",
+                  "});",
+                  "",
+                  "pm.test(\"A bejelentkezett felhasználó adatai jöttek vissza\", function () {",
+                  "    const loginEmail = pm.collectionVariables.get(\"loginEmail\");",
+                  "    if (loginEmail) {",
+                  "        pm.expect(user.email).to.eql(loginEmail);",
+                  "    }",
+                  "});",
+                  "",
+                  "pm.test(\"A szerepkörök tömbként jönnek vissza (ha vannak)\", function () {",
+                  "    if (user.roles !== undefined) {",
+                  "        pm.expect(user.roles).to.be.an(\"array\").that.is.not.empty;",
+                  "    }",
+                  "});",
+                  "",
+                  "pm.test(\"A jelszó nem szerepel a válaszban\", function () {",
+                  "    pm.expect(user).to.not.have.property(\"password\");",
+                  "});",
+                  "",
+                  "pm.test(\"A token elérhető a \\\"token\\\" kollekcióváltozóban\", function () {",
+                  "    pm.expect(token, \"Előbb futtasd a Login kérést\").to.be.a(\"string\").and.not.be.empty;",
+                  "});",
+                  "",
+                  "// Negatív eset 1: token nélkül → 401",
+                  "pm.sendRequest({",
+                  "    url: meUrl,",
+                  "    method: \"GET\"",
+                  "}, function (err, res) {",
+                  "    pm.test(\"Token nélkül → 401 Unauthorized\", function () {",
+                  "        pm.expect(err).to.be.null;",
+                  "        pm.expect(res.code).to.eql(401);",
+                  "    });",
+                  "});",
+                  "",
+                  "// Negatív eset 2: érvénytelen token → 401",
+                  "pm.sendRequest({",
+                  "    url: meUrl,",
+                  "    method: \"GET\",",
+                  "    header: { \"Authorization\": pm.collectionVariables.get(\"bearer_token_0mbl\") }",
+                  "}, function (err, res) {",
+                  "    pm.test(\"Érvénytelen token → 401 Unauthorized\", function () {",
+                  "        pm.expect(err).to.be.null;",
+                  "        pm.expect(res.code).to.eql(401);",
+                  "    });",
+                  "});",
+                  "",
+                  "// Negatív eset 3: elrontott aláírású token → 401",
+                  "if (token) {",
+                  "    const tampered = token.slice(0, -2) + (token.slice(-2) === \"AA\" ? \"BB\" : \"AA\");",
+                  "    pm.sendRequest({",
+                  "        url: meUrl,",
+                  "        method: \"GET\",",
+                  "        header: { \"Authorization\": \"Bearer \" + tampered }",
+                  "    }, function (err, res) {",
+                  "        pm.test(\"Módosított aláírású token → 401 Unauthorized\", function () {",
+                  "            pm.expect(err).to.be.null;",
+                  "            pm.expect(res.code).to.eql(401);",
+                  "        });",
+                  "    });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "{{json_web_token_0yb4}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{ \r\n    \"email\": \"admin@example.com\",\r\n    \"password\": \"admin123\" \r\n }",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "me"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "role",
+      "item": [
+        {
+          "name": "users /:id/roles",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// =====================================================================",
+                  "// PUT /api/users/:id/roles – tesztek",
+                  "// Helye: a kérés Scripts → Post-response füle",
+                  "// Pre-request szkript nem kell.",
+                  "//",
+                  "// URL:            PUT {{baseUrl}}/api/users/2/roles",
+                  "// Authorization:  Inherit auth (a kollekció tokenje egy ADMIN tokenje legyen)",
+                  "// Body (raw, JSON):",
+                  "// {",
+                  "//   \"roles\": [\"user\", \"editor\"]",
+                  "// }",
+                  "//",
+                  "// A 403-as teszthez a szkript magától regisztrál egy friss, sima usert.",
+                  "// =====================================================================",
+                  "",
+                  "// Ha a register végpontod máshol van, itt írd át",
+                  "const REGISTER_PATH = \"/api/auth/register\";",
+                  "",
+                  "const putUrl = pm.variables.replaceIn(pm.request.url.toString()).split(\"?\")[0].replace(/\\/+$/, \"\");",
+                  "const userId = putUrl.split(\"/\").slice(-2, -1)[0];",
+                  "const usersBase = putUrl.replace(/\\/[^/]+\\/roles$/, \"\");          // .../api/users",
+                  "const origin = putUrl.match(/^https?:\\/\\/[^/]+/)[0];               // http://localhost:3000",
+                  "const requestBody = JSON.parse(pm.variables.replaceIn(pm.request.body.raw || \"{}\"));",
+                  "const adminToken = pm.variables.get(\"token\");                       // az örökölt (admin) token",
+                  "",
+                  "let json = {};",
+                  "try { json = pm.response.json(); } catch (e) { /* nem JSON a válasz */ }",
+                  "const user = json.user || json;",
+                  "const roleNames = (user.roles || []).map(r => (typeof r === \"string\" ? r : r.name));",
+                  "",
+                  "function putRoles(url, token, body, callback) {",
+                  "    const headers = { \"Content-Type\": \"application/json\" };",
+                  "    if (token) headers[\"Authorization\"] = \"Bearer \" + token;",
+                  "    pm.sendRequest({",
+                  "        url: url,",
+                  "        method: \"PUT\",",
+                  "        header: headers,",
+                  "        body: { mode: \"raw\", raw: JSON.stringify(body) }",
+                  "    }, callback);",
+                  "}",
+                  "",
+                  "// ---------- Sikeres eset ----------",
+                  "",
+                  "pm.test(\"Státuszkód 200 OK\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Válaszidő 1000 ms alatt\", function () {",
+                  "    pm.expect(pm.response.responseTime).to.be.below(1000);",
+                  "});",
+                  "",
+                  "pm.test(\"A megfelelő felhasználó jött vissza\", function () {",
+                  "    pm.expect(String(user.id)).to.eql(String(userId));",
+                  "});",
+                  "",
+                  "pm.test(\"A felhasználó role-jai pontosan a beküldöttek\", function () {",
+                  "    pm.expect(roleNames).to.have.members(requestBody.roles);",
+                  "});",
+                  "",
+                  "pm.test(\"A jelszó nem szerepel a válaszban\", function () {",
+                  "    pm.expect(user).to.not.have.property(\"password\");",
+                  "});",
+                  "",
+                  "pm.test(\"A (admin) token elérhető a \\\"token\\\" változóban\", function () {",
+                  "    pm.expect(adminToken, \"Előbb futtasd a Login kérést admin adatokkal\").to.be.a(\"string\").and.not.be.empty;",
+                  "});",
+                  "",
+                  "// ---------- Negatív esetek ----------",
+                  "",
+                  "// 1. Token nélkül → 401",
+                  "putRoles(putUrl, null, requestBody, function (err, res) {",
+                  "    pm.test(\"Token nélkül → 401 Unauthorized\", function () {",
+                  "        pm.expect(err).to.be.null;",
+                  "        pm.expect(res.code).to.eql(401);",
+                  "    });",
+                  "});",
+                  "",
+                  "// 2. Nem létező role → 400",
+                  "putRoles(putUrl, adminToken, { roles: [\"nemletezo_role_\" + Date.now()] }, function (err, res) {",
+                  "    pm.test(\"Nem létező role → 400 Bad Request\", function () {",
+                  "        pm.expect(err).to.be.null;",
+                  "        pm.expect(res.code).to.eql(400);",
+                  "    });",
+                  "});",
+                  "",
+                  "// 3. Objektum a szövegek helyett → 400 (a service-be tett formátum-ellenőrzés után)",
+                  "putRoles(putUrl, adminToken, { roles: [{ id: 2, name: \"editor\" }] }, function (err, res) {",
+                  "    pm.test(\"Objektum a role nevek helyett → 400 Bad Request\", function () {",
+                  "        pm.expect(err).to.be.null;",
+                  "        pm.expect(res.code).to.eql(400);",
+                  "    });",
+                  "});",
+                  "",
+                  "// 4. Nem létező felhasználó → 404",
+                  "putRoles(usersBase + \"/999999999/roles\", adminToken, requestBody, function (err, res) {",
+                  "    pm.test(\"Nem létező felhasználó → 404 Not Found\", function () {",
+                  "        pm.expect(err).to.be.null;",
+                  "        pm.expect(res.code).to.eql(404);",
+                  "    });",
+                  "});",
+                  "",
+                  "// 5. Sima user tokennel → 403",
+                  "//    Friss sima usert regisztrálunk, és az ő tokenjével próbálkozunk.",
+                  "const ts = Date.now();",
+                  "pm.sendRequest({",
+                  "    url: origin + REGISTER_PATH,",
+                  "    method: \"POST\",",
+                  "    header: { \"Content-Type\": \"application/json\" },",
+                  "    body: {",
+                  "        mode: \"raw\",",
+                  "        raw: JSON.stringify({",
+                  "            name: `SimaUser${ts}`,",
+                  "            email: `sima.${ts}@example.com`,",
+                  "            password: `Jelszo_${ts}!`",
+                  "        })",
+                  "    }",
+                  "}, function (regErr, regRes) {",
+                  "    let regJson = {};",
+                  "    try { regJson = regRes.json(); } catch (e) { /* nem JSON */ }",
+                  "    const simaToken = regJson.token;",
+                  "",
+                  "    pm.test(\"Segéd: sima user regisztrálva a 403-as teszthez\", function () {",
+                  "        pm.expect(regErr).to.be.null;",
+                  "        pm.expect(regRes.code, \"Nézd meg a REGISTER_PATH értékét\").to.be.oneOf([200, 201]);",
+                  "        pm.expect(simaToken).to.be.a(\"string\").and.not.be.empty;",
+                  "    });",
+                  "",
+                  "    if (simaToken) {",
+                  "        putRoles(putUrl, simaToken, requestBody, function (err, res) {",
+                  "            pm.test(\"Sima user tokennel → 403 Forbidden\", function () {",
+                  "                pm.expect(err).to.be.null;",
+                  "                pm.expect(res.code).to.eql(403);",
+                  "            });",
+                  "        });",
+                  "    }",
+                  "});",
+                  "",
+                  "// 6. Az admin nem veheti el a saját admin jogát → 400",
+                  "//    (az admin id-ját a token tartalmából olvassuk ki)",
+                  "if (adminToken) {",
+                  "    const part = adminToken.split(\".\")[1].replace(/-/g, \"+\").replace(/_/g, \"/\");",
+                  "    const payload = JSON.parse(atob(part + \"===\".slice((part.length + 3) % 4)));",
+                  "    const adminId = payload.id || payload.sub || payload.userId;",
+                  "",
+                  "    if (adminId) {",
+                  "        putRoles(usersBase + \"/\" + adminId + \"/roles\", adminToken, { roles: [\"user\"] }, function (err, res) {",
+                  "            pm.test(\"Saját admin jog elvétele → 400 Bad Request\", function () {",
+                  "                pm.expect(err).to.be.null;",
+                  "                pm.expect(res.code).to.eql(400);",
+                  "            });",
+                  "        });",
+                  "    }",
+                  "}",
+                  ""
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n     \r\n    \"roles\": [\r\n            \r\n            \"user\",\"editor\",\"admin\"\r\n        ]\r\n    \r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/users/15/roles",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users",
+                "15",
+                "roles"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "roles",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// =====================================================================",
+                  "// GET /api/roles – tesztek",
+                  "// Helye: a kérés Scripts → Post-response füle",
+                  "// Pre-request szkript nem kell.",
+                  "//",
+                  "// URL:            GET {{baseUrl}}/api/roles",
+                  "// Authorization:  Inherit auth (a kollekció tokenje egy ADMIN tokenje legyen)",
+                  "// Body:           nincs",
+                  "//",
+                  "// A 403-as teszthez a szkript magától regisztrál egy friss, sima usert.",
+                  "// =====================================================================",
+                  "",
+                  "// Ha a register végpontod máshol van, itt írd át",
+                  "const REGISTER_PATH = \"/api/auth/register\";",
+                  "",
+                  "const rolesUrl = pm.variables.replaceIn(pm.request.url.toString()).split(\"?\")[0].replace(/\\/+$/, \"\");",
+                  "const origin = rolesUrl.match(/^https?:\\/\\/[^/]+/)[0];             // http://localhost:3000",
+                  "const adminToken = pm.variables.get(\"token\");                       // az örökölt (admin) token",
+                  "",
+                  "let body = null;",
+                  "try { body = pm.response.json(); } catch (e) { /* nem JSON a válasz */ }",
+                  "",
+                  "// A lista lehet közvetlenül tömb, vagy pl. { roles: [...] } / { data: [...] }",
+                  "const roles = Array.isArray(body) ? body : (body && (body.roles || body.data)) || [];",
+                  "const roleNames = roles.map(r => (typeof r === \"string\" ? r : r.name));",
+                  "",
+                  "// ---------- Sikeres eset ----------",
+                  "",
+                  "pm.test(\"Státuszkód 200 OK\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Válaszidő 1000 ms alatt\", function () {",
+                  "    pm.expect(pm.response.responseTime).to.be.below(1000);",
+                  "});",
+                  "",
+                  "pm.test(\"Content-Type: application/json\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+                  "});",
+                  "",
+                  "pm.test(\"A válasz egy nem üres lista\", function () {",
+                  "    pm.expect(roles).to.be.an(\"array\").that.is.not.empty;",
+                  "});",
+                  "",
+                  "pm.test(\"Minden role-nak van neve\", function () {",
+                  "    roleNames.forEach(function (name) {",
+                  "        pm.expect(name).to.be.a(\"string\").and.not.be.empty;",
+                  "    });",
+                  "});",
+                  "",
+                  "pm.test(\"Minden role-nak van id-ja (ha objektumként jönnek)\", function () {",
+                  "    roles.forEach(function (r) {",
+                  "        if (typeof r === \"object\") {",
+                  "            pm.expect(r.id, `id hiányzik: ${JSON.stringify(r)}`).to.exist;",
+                  "        }",
+                  "    });",
+                  "});",
+                  "",
+                  "pm.test(\"Benne van a 'user' és az 'admin' role\", function () {",
+                  "    pm.expect(roleNames).to.include.members([\"user\", \"admin\"]);",
+                  "});",
+                  "",
+                  "pm.test(\"Nincsenek duplikált role nevek\", function () {",
+                  "    pm.expect(new Set(roleNames).size).to.eql(roleNames.length);",
+                  "});",
+                  "",
+                  "pm.test(\"A (admin) token elérhető a \\\"token\\\" változóban\", function () {",
+                  "    pm.expect(adminToken, \"Előbb futtasd a Login kérést admin adatokkal\").to.be.a(\"string\").and.not.be.empty;",
+                  "});",
+                  "",
+                  "// ---------- Negatív esetek ----------",
+                  "",
+                  "// 1. Token nélkül → 401",
+                  "pm.sendRequest({",
+                  "    url: rolesUrl,",
+                  "    method: \"GET\"",
+                  "}, function (err, res) {",
+                  "    pm.test(\"Token nélkül → 401 Unauthorized\", function () {",
+                  "        pm.expect(err).to.be.null;",
+                  "        pm.expect(res.code).to.eql(401);",
+                  "    });",
+                  "});",
+                  "",
+                  "// 2. Érvénytelen token → 401",
+                  "pm.sendRequest({",
+                  "    url: rolesUrl,",
+                  "    method: \"GET\",",
+                  "    header: { \"Authorization\": pm.collectionVariables.get(\"bearer_token_0mbl\") }",
+                  "}, function (err, res) {",
+                  "    pm.test(\"Érvénytelen token → 401 Unauthorized\", function () {",
+                  "        pm.expect(err).to.be.null;",
+                  "        pm.expect(res.code).to.eql(401);",
+                  "    });",
+                  "});",
+                  "",
+                  "// 3. Sima user tokennel → 403",
+                  "//    Friss sima usert regisztrálunk, és az ő tokenjével próbálkozunk.",
+                  "const ts = Date.now();",
+                  "pm.sendRequest({",
+                  "    url: origin + REGISTER_PATH,",
+                  "    method: \"POST\",",
+                  "    header: { \"Content-Type\": \"application/json\" },",
+                  "    body: {",
+                  "        mode: \"raw\",",
+                  "        raw: JSON.stringify({",
+                  "            name: `SimaUser${ts}`,",
+                  "            email: `sima.${ts}@example.com`,",
+                  "            password: `Jelszo_${ts}!`",
+                  "        })",
+                  "    }",
+                  "}, function (regErr, regRes) {",
+                  "    let regJson = {};",
+                  "    try { regJson = regRes.json(); } catch (e) { /* nem JSON */ }",
+                  "    const simaToken = regJson.token;",
+                  "",
+                  "    pm.test(\"Segéd: sima user regisztrálva a 403-as teszthez\", function () {",
+                  "        pm.expect(regErr).to.be.null;",
+                  "        pm.expect(regRes.code, \"Nézd meg a REGISTER_PATH értékét\").to.be.oneOf([200, 201]);",
+                  "        pm.expect(simaToken).to.be.a(\"string\").and.not.be.empty;",
+                  "    });",
+                  "",
+                  "    if (simaToken) {",
+                  "        pm.sendRequest({",
+                  "            url: rolesUrl,",
+                  "            method: \"GET\",",
+                  "            header: { \"Authorization\": \"Bearer \" + simaToken }",
+                  "        }, function (err, res) {",
+                  "            pm.test(\"Sima user tokennel → 403 Forbidden\", function () {",
+                  "                pm.expect(err).to.be.null;",
+                  "                pm.expect(res.code).to.eql(403);",
+                  "            });",
+                  "        });",
+                  "    }",
+                  "});",
+                  ""
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/roles",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "roles"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "health",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/health",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "health"
+          ]
+        }
+      },
+      "response": []
+    }
+  ],
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "packages": {},
+        "requests": {},
+        "exec": [
+          ""
+        ]
+      }
+    },
+    {
+      "listen": "test",
+      "script": {
+        "type": "text/javascript",
+        "packages": {},
+        "requests": {},
+        "exec": [
+          ""
+        ]
+      }
+    }
+  ],
+  "variable": [
+    {
+      "key": "base_url",
+      "value": ""
+    },
+    {
+      "key": "port",
+      "value": ""
+    },
+    {
+      "key": "token",
+      "secret": true
+    },
+    {
+      "key": "bearer_token_1598",
+      "secret": true
+    },
+    {
+      "key": "bearer_token_0ty2",
+      "secret": true
+    },
+    {
+      "key": "json_web_token_10xu",
+      "secret": true
+    },
+    {
+      "key": "json_web_token_0id0",
+      "secret": true
+    },
+    {
+      "key": "json_web_token_09gi",
+      "secret": true
+    },
+    {
+      "key": "json_web_token_10u4",
+      "secret": true
+    },
+    {
+      "key": "json_web_token_0yb4",
+      "secret": true
+    },
+    {
+      "key": "json_web_token_15vx",
+      "secret": true
+    },
+    {
+      "key": "json_web_token_0a9d",
+      "secret": true
+    },
+    {
+      "key": "json_web_token_0h2c",
+      "secret": true
+    },
+    {
+      "key": "userId",
+      "value": ""
+    },
+    {
+      "key": "loginEmail",
+      "value": ""
+    },
+    {
+      "key": "loginPassword",
+      "value": ""
+    },
+    {
+      "key": "bearer_token_0mbl",
+      "secret": true
+    }
+  ]
+}
