@@ -16,7 +16,7 @@ module.exports = {
         res.json(await userService.update(req.params.id, req.body, req.user));
     },
     remove: async (req, res) => {
-        await userService.remove(req.params.id);   // TODO:261214 felcseréltem a két sort, kiment a 204-minden 
+        await userService.remove(req.params.id, req.user);   // TODO:261214 felcseréltem a két sort, kiment a 204-minden 
         // esetben utána pedig hibára futtot. Így a helyes! 
         res.status(204).end();  // TODO: 261214 .json() nem kell.... törlésnél nem küldünk jsont
 

@@ -61,7 +61,10 @@ module.exports = {
         return user;
     },
 
-    async remove(id) {
+    async remove(id, currentUser) {
+        if (currentUser.id === Number(id)) {
+            throw new AppError('A saját fiókodat nem törölheted!', 400); //TODO: saját user remove - 261215 
+        }
         if (!(await userRepository.remove(id))) throw new AppError('Felhasználó nem található', 404)
     },
 
