@@ -3,13 +3,14 @@
   "version": "1.0.0",
   "description": "",
   "main": "index.js",
-  
-  "scripts": { 
+  "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",
-    "start": "node --watch src/server.js",
+    "start": "node src/server.js",   
+    "dev": "node --watch src/server.js",
     "db:sync": "node src/db/sync.js",
     "db:seed": "node src/db/seed.js"
   },
+  
   "keywords": [],
   "author": "",
   "license": "ISC",
