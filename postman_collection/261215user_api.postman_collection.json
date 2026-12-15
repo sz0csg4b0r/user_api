@@ -7,6 +7,28 @@
   },
   "item": [
     {
+      "name": "health",
+      "item": [
+        {
+          "name": "health",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/health",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "health"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
       "name": "user",
       "item": [
         {
@@ -560,13 +582,13 @@
               }
             },
             "url": {
-              "raw": "{{baseUrl}}/users/999",
+              "raw": "{{baseUrl}}/users/12",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
                 "users",
-                "999"
+                "12"
               ]
             }
           },
@@ -761,14 +783,14 @@
                   "",
                   "// Mentés a többi kéréshez (pl. login a most regisztrált felhasználóval)",
                   "if ([200, 201].includes(pm.response.code)) {",
-                  "    pm.collectionVariables.set(\"userId\", user.id);",
-                  "    pm.collectionVariables.set(\"loginEmail\", requestBody.email);",
+                  "    pm.environment.set(\"userId\", user.id);",
+                  "    pm.environment.set(\"loginEmail\", requestBody.email);",
                   "    if (requestBody.password) {",
-                  "        pm.collectionVariables.set(\"loginPassword\", requestBody.password);",
+                  "        pm.environment.set(\"loginPassword\", requestBody.password);",
                   "    }",
                   "    // Ha a register rögtön tokent is ad, azt is elmentjük",
                   "    if (json.token) {",
-                  "        pm.collectionVariables.set(\"token\", json.token);",
+                  "        pm.environment.set(\"token\", json.token);",
                   "    }",
                   "}",
                   "",
@@ -820,20 +842,19 @@
             }
           ],
           "request": {
+            "auth": {
+              "type": "noauth"
+            },
             "method": "POST",
             "header": [
               {
                 "key": "Content-Type",
                 "value": "application/json"
-              },
-              {
-                "key": "Authorization",
-                "value": "{{bearer_token_0ty2}}"
               }
             ],
             "body": {
               "mode": "raw",
-              "raw": "{ \r\n    \"name\": \"gabsdfasdfasdfsden\",\r\n    \"password\": \"éalkdsflakdf\",\r\n    \"email\": \"szqweqewocs@sdexample.com\",\r\n    \"role\": \"admin\"\r\n }",
+              "raw": "{ \r\n    \"name\": \"gabsdfasdsfsffasdfsden\",\r\n    \"password\": \"éalksfsddsflakdf\",\r\n    \"email\": \"szqweqsfdewocs@sdexample.com\",\r\n    \"role\": \"admin\"\r\n }",
               "options": {
                 "raw": {
                   "language": "json"
@@ -871,7 +892,7 @@
                   "// =====================================================================",
                   "",
                   "const meUrl = pm.variables.replaceIn(pm.request.url.toString());",
-                  "const token = pm.collectionVariables.get(\"token\");",
+                  "const token = pm.environment.get(\"token\");",
                   "let json = {};",
                   "try { json = pm.response.json(); } catch (e) { /* nem JSON a válasz */ }",
                   "",
@@ -897,7 +918,7 @@
                   "});",
                   "",
                   "pm.test(\"A bejelentkezett felhasználó adatai jöttek vissza\", function () {",
-                  "    const loginEmail = pm.collectionVariables.get(\"loginEmail\");",
+                  "    const loginEmail = pm.environment.get(\"loginEmail\");",
                   "    if (loginEmail) {",
                   "        pm.expect(user.email).to.eql(loginEmail);",
                   "    }",
@@ -932,7 +953,7 @@
                   "pm.sendRequest({",
                   "    url: meUrl,",
                   "    method: \"GET\",",
-                  "    header: { \"Authorization\": pm.collectionVariables.get(\"bearer_token_0mbl\") }",
+                  "    header: { \"Authorization\": pm.collectionVariables.get(\"bearer_token_00ea\") }",
                   "}, function (err, res) {",
                   "    pm.test(\"Érvénytelen token → 401 Unauthorized\", function () {",
                   "        pm.expect(err).to.be.null;",
@@ -964,10 +985,6 @@
               {
                 "key": "Content-Type",
                 "value": "application/json"
-              },
-              {
-                "key": "Authorization",
-                "value": "{{json_web_token_0yb4}}"
               }
             ],
             "body": {
@@ -1284,7 +1301,7 @@
                   "pm.sendRequest({",
                   "    url: rolesUrl,",
                   "    method: \"GET\",",
-                  "    header: { \"Authorization\": pm.collectionVariables.get(\"bearer_token_0mbl\") }",
+                  "    header: { \"Authorization\": pm.collectionVariables.get(\"bearer_token_00ea\") }",
                   "}, function (err, res) {",
                   "    pm.test(\"Érvénytelen token → 401 Unauthorized\", function () {",
                   "        pm.expect(err).to.be.null;",
@@ -1361,23 +1378,6 @@
           "response": []
         }
       ]
-    },
-    {
-      "name": "health",
-      "request": {
-        "method": "GET",
-        "header": [],
-        "url": {
-          "raw": "{{baseUrl}}/health",
-          "host": [
-            "{{baseUrl}}"
-          ],
-          "path": [
-            "health"
-          ]
-        }
-      },
-      "response": []
     }
   ],
   "auth": {
@@ -1412,76 +1412,6 @@
           ""
         ]
       }
-    }
-  ],
-  "variable": [
-    {
-      "key": "base_url",
-      "value": ""
-    },
-    {
-      "key": "port",
-      "value": ""
-    },
-    {
-      "key": "token",
-      "secret": true
-    },
-    {
-      "key": "bearer_token_1598",
-      "secret": true
-    },
-    {
-      "key": "bearer_token_0ty2",
-      "secret": true
-    },
-    {
-      "key": "json_web_token_10xu",
-      "secret": true
-    },
-    {
-      "key": "json_web_token_0id0",
-      "secret": true
-    },
-    {
-      "key": "json_web_token_09gi",
-      "secret": true
-    },
-    {
-      "key": "json_web_token_10u4",
-      "secret": true
-    },
-    {
-      "key": "json_web_token_0yb4",
-      "secret": true
-    },
-    {
-      "key": "json_web_token_15vx",
-      "secret": true
-    },
-    {
-      "key": "json_web_token_0a9d",
-      "secret": true
-    },
-    {
-      "key": "json_web_token_0h2c",
-      "secret": true
-    },
-    {
-      "key": "userId",
-      "value": ""
-    },
-    {
-      "key": "loginEmail",
-      "value": ""
-    },
-    {
-      "key": "loginPassword",
-      "value": ""
-    },
-    {
-      "key": "bearer_token_0mbl",
-      "secret": true
     }
   ]
 }
