@@ -10,12 +10,12 @@ const signToken = (user) =>
 
 module.exports = {
 
-async register({name, email, password}){
+    async register({ name, email, password } = {}) {
     const user = await userService.create({name, email, password, roles: ['user']});   // érték helyett tömb értéke
     return {user, token: signToken(user)}
 },
 
-async login({email, password}){
+    async login({ email, password } = {}) {
     if(!email || !password) throw new AppError('Email és jelszó kötelező!', 400 );
     const user = await userRepository.findByEmailWithPassword(email);
     if(!user || !await bcrypt.compare(password, user.password)){
