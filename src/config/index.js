@@ -1,5 +1,9 @@
 require('dotenv').config();
 
+if (!process.env.JWT_SECRET) throw new Error('Hiányzik a JWT_SECRET!');   // ← ÚJ
+
+
+
 module.exports = {
     port: Number(process.env.PORT) || 3000,
     db: {
@@ -12,7 +16,7 @@ module.exports = {
         ssl: process.env.DB_SSL === 'true',  // TODO: 261215 rétegszabályok miatt ezt inkább ide mint a sequelize-ba! 
     },
     jwt: {
-        secret: process.env.JWT_SECRET || 'rendkivultitkoseshosszusecret',
+        secret: process.env.JWT_SECRET,
         expiresIn: process.env.JWT_EXPIRES_IN || '1h'
     }
 };
